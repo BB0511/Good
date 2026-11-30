@@ -22,7 +22,9 @@ def src2(r):
     return v[:6], v[6]
 
 def main(sources=(src1, src2)):
-    s = open("data.js", encoding="utf-8").read()
+    page = open("index.html", encoding="utf-8").read()
+    m = re.search(r"var data=\{.*?\};", page, re.S)
+    s = m.group(0)
     last = max(int(x) for x in re.findall(r"(?:^|[{,])(\d+):\[", s))
     add, r = [], last + 1
     while r < last + 60:
@@ -44,7 +46,8 @@ def main(sources=(src1, src2)):
         ins = "".join(",%d:[%s]" % (k, ",".join(map(str, v))) for k, v in add)
         i = s.rindex("};")
         s = s[:i] + ins + s[i:]
-        open("data.js", "w", encoding="utf-8").write(s)
+        page = page[:m.start()] + s + page[m.end():]
+        open("index.html", "w", encoding="utf-8").write(page)
     else:
         print("새 회차 없음 (마지막 회차: %d)" % last)
 
