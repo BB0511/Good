@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#c8322d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>로또 용지 마킹판</title>
+<style>
+:root{--paper:#fffdfa;--ink:#c8322d;--grid:#f1cfcb;--text:#3a2422;--bg:#ece5df;--mark:#c8322d;--mt:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#2a1f1e;--ink:#ee7a73;--grid:#4a3331;--text:#f3e6e4;--bg:#181211;--mark:#ee7a73;--mt:#2a1f1e}}
+:root[data-theme="dark"]{--paper:#2a1f1e;--ink:#ee7a73;--grid:#4a3331;--text:#f3e6e4;--bg:#181211;--mark:#ee7a73;--mt:#2a1f1e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 12px;color:var(--ink)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+button,select,input,textarea{font:inherit;color:var(--text);background:var(--paper);border:1.5px solid var(--ink);border-radius:6px;padding:7px 12px}
+button.on{background:var(--ink);color:var(--paper)}
+.slip{background:var(--paper);border:2px solid var(--ink);border-radius:4px;padding:12px;display:flex;flex-wrap:wrap;gap:12px}
+.game{flex:1 1 140px;min-width:140px;border:1.5px solid var(--ink);padding:6px}
+.game h2{margin:0 0 6px;font-size:13px;color:var(--ink);display:flex;justify-content:space-between}
+.g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.c{font-style:normal;text-align:center;font-size:12px;line-height:1;padding:7px 0;border:1px solid var(--grid);color:var(--ink)}
+.c.m{background:var(--mark);color:var(--mt);border-color:var(--mark);font-weight:700}
+.c.b{outline:2px dashed var(--ink);outline-offset:-3px;font-weight:700}
+.big{flex:1 1 100%}
+.big .c{font-size:15px;padding:9px 0}
+.big .c small{display:block;font-size:10px;opacity:.8;margin-top:3px}
+.note{font-size:13px;opacity:.85;margin:10px 0}
+.c.u{box-shadow:inset 0 0 0 2px var(--text)}
+.rk{width:100%;border-collapse:collapse}
+.rk td,.rk th{padding:5px 8px;text-align:center;border-bottom:1px solid var(--grid)}
+.mine{margin:14px 0;padding:12px;background:var(--paper);border:1.5px solid var(--ink);border-radius:4px}
+.mine input{flex:1 1 180px;min-width:0}
+.mine ul{margin:6px 0;padding-left:20px}
+.pick .row{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.pick .row>b{width:18px;color:var(--ink)}
+.pick .row .c{width:30px;padding:7px 0}
+textarea{width:100%;min-height:90px}
+.legend{display:flex;gap:14px;font-size:13px;margin-top:10px;align-items:center}
+.legend .c{width:24px;display:inline-block;padding:5px 0}
+</style></head><body><main>
+<h1>로또 6/45 용지 마킹판</h1>
+<div class="bar">
+<button id="m1" class="on">회차별 용지</button><button id="m2">누적 빈도</button><button id="m3">출현 비율표</button><button id="m4">당첨 지도</button>
+<select id="sel" aria-label="회차 선택"></select><select id="grp" aria-label="10회 묶음 선택"></select>
+</div>
+<div class="slip" id="slip"></div>
+<div class="legend"><span><i class="c m">7</i> 당첨번호</span><span><i class="c b">7</i> 보너스</span></div>
+<p class="note" id="info"></p>
+<section class="mine"><b>내 번호 비교</b>
+<div class="bar" style="margin-top:8px"><input id="my" inputmode="numeric" placeholder="예) 3 11 17 25 33 41" aria-label="내 번호 6개"><button id="cmp">비교하기</button><button id="rst">새로고침</button></div>
+<div id="res" class="note"></div></section>
+<section class="mine pick"><b>끼끼의 픽!</b>
+<p class="note" style="margin:6px 0">최근 10회 흐름(많이 나온 번호, 홀짝 비율, 합계 범위)을 반영해 뽑은 5게임이에요. 재미용이고 당첨 확률을 높여 주지는 않아요.</p>
+<div id="pat" class="note" style="margin:4px 0"></div>
+<div id="picks"></div>
+<div class="bar"><button id="np">새로 뽑기</button></div></section>
+<details><summary>1등 판매점 데이터 붙여넣기 (지도용)</summary>
+<p class="note">판매점 목록 표를 복사해 붙여넣으세요. 한 줄에 회차, 상호, 자동/수동, 주소(시도로 시작)가 있으면 돼요. 같은 줄은 중복으로 세지 않아요.</p>
+<textarea id="stt" placeholder="1229 황금노다지 자동 경남 김해시 경원로 13"></textarea>
+<div class="bar" style="margin-top:8px"><button id="sta">지도에 추가</button><span id="stm" class="note"></span></div>
+</details>
+<details><summary>전체 회차 데이터 붙여넣기</summary>
+<p class="note">한 줄에 하나씩: 회차, 당첨번호 6개, 보너스 순서로 적어 주세요. 예) 1251 14 18 19 29 40 45 1 (쉼표나 공백 모두 가능)</p>
+<textarea id="ta" placeholder="1251 14 18 19 29 40 45 1"></textarea>
+<div class="bar" style="margin-top:8px"><button id="add">불러오기</button><button id="clr">저장 데이터 지우기</button><span id="msg" class="note"></span></div>
+</details>
+<script src="data.js"></script>
+<script>
+
+var mode='slip',sel=null,grpv='0';
+var $=function(i){return document.getElementById(i)};
+function rounds(){return Object.keys(data).map(Number).sort(function(a,b){return b-a})}
+function cells(r,counts,max){
+  var d=data[r]||[],h='';
+  for(var n=1;n<=45;n++){
+    var cls='c',inner=n;
+    if(counts){var k=counts[n]||0,p=max?Math.round(k/max*100):0;
+      h+='<i class="c" style="background:color-mix(in srgb,var(--mark) '+p+'%,var(--paper));'+(p>55?'color:var(--mt)':'')+'">'+n+'<small>'+k+'</small></i>';continue}
+    if(d.slice(0,6).indexOf(n)>-1)cls+=' m';else if(d[6]===n)cls+=' b';
+    if(mine.indexOf(n)>-1)cls+=' u';
+    h+='<i class="'+cls+'">'+n+'</i>';
+  }
+  return '<div class="g">'+h+'</div>';
+}
+function render(){
+  save();var rs=rounds(),s=$('slip');
+  $('sel').innerHTML=rs.map(function(r){return '<option value="'+r+'">'+r+'회</option>'}).join('');
+  if(sel===null||!data[sel])sel=rs[0];
+  $('sel').value=sel;$('sel').style.display=mode==='slip'?'':'none';
+  var gh='<option value="all">전체 '+rs.length+'회</option>';for(var gi=0;gi*10<rs.length;gi++){var gb=rs.slice(gi*10,gi*10+10);gh+='<option value="'+gi+'">'+gb[gb.length-1]+'~'+gb[0]+'회</option>'}
+  $('grp').innerHTML=gh;if(grpv!=='all'&&+grpv*10>=rs.length)grpv='0';$('grp').value=grpv;$('grp').style.display=(mode==='freq'||mode==='map')?'':'none';
+  $('m1').className=mode==='slip'?'on':'';$('m2').className=mode==='freq'?'on':'';$('m3').className=mode==='rank'?'on':'';$('m4').className=mode==='map'?'on':'';
+  if(mode==='slip'){
+    var list=rs.slice(rs.indexOf(sel),rs.indexOf(sel)+5),h='';
+    for(var i=0;i<5;i++){
+      var r=list[i];
+      h+='<div class="game"><h2><b>'+'ABCDE'[i]+'</b><span>'+(r?r+'회':'미입력')+'</span></h2>'+cells(r)+'</div>';
+    }
+    s.innerHTML=h;
+    $('info').textContent='선택한 회차부터 이전 입력 회차 순으로 최대 5개를 A~E 게임에 표시합니다.';
+  }else{
+    if(mode==='rank'){rank(rs);return}if(mode==='map'){mapView(rs);return}
+    var counts={},max=0;
+    var gs=grpSel(rs);gs.forEach(function(r){data[r].slice(0,6).forEach(function(n){counts[n]=(counts[n]||0)+1;if(counts[n]>max)max=counts[n]})});
+    s.innerHTML='<div class="game big"><h2><b>누적 출현 횟수</b><span>'+gs[gs.length-1]+'~'+gs[0]+'회 ('+gs.length+'회분)</span></h2>'+cells(0,counts,max)+'</div>';
+    $('info').textContent='진할수록 입력된 회차에서 더 자주 나온 번호입니다(보너스 제외). 과거 빈도는 다음 추첨 결과와 무관합니다.';
+  }
+}
+var mine=[];
+function rank(rs){
+  var c={},n;for(n=1;n<=45;n++)c[n]=0;
+  rs.forEach(function(r){data[r].slice(0,6).forEach(function(x){c[x]++})});
+  var arr=[];for(n=1;n<=45;n++)arr.push([n,c[n]/rs.length*100]);
+  arr.sort(function(a,b){return b[1]-a[1]||a[0]-b[0]});
+  var hi=arr[0][1],lo=arr[44][1],h='';
+  arr.forEach(function(a,i){var p=hi===lo?50:Math.round((a[1]-lo)/(hi-lo)*100);
+    h+='<tr style="background:color-mix(in srgb,var(--mark) '+p+'%,var(--paper));'+(p>55?'color:var(--mt)':'')+'"><td>'+(i+1)+'</td><td><b>'+a[0]+'</b></td><td>'+a[1].toFixed(1)+'%</td></tr>'});
+  $('slip').innerHTML='<div class="game big"><h2><b>번호별 출현 비율</b><span>'+rs.length+'회 기준</span></h2><table class="rk"><tr><th>순위</th><th>번호</th><th>출현 비율</th></tr>'+h+'</table></div>';
+  $('info').textContent='이 표는 입력된 과거 회차에서 각 번호가 나온 비율이에요. 실제로는 매 회차 모든 번호의 당첨 확률이 똑같이 6/45(약 13.3%)라서, 다음 회차를 예측하는 표가 아니에요.';
+}
+$('m3').onclick=function(){mode='rank';render()};
+function grpSel(rs){return grpv==='all'?rs:rs.slice(+grpv*10,+grpv*10+10)}
+$('grp').onchange=function(){grpv=this.value;render()};
+$('rst').onclick=function(){mine=[];$('my').value='';$('res').innerHTML='';render()};
+var st=[],pre={1250:{서울:3,경기:1,경남:1,부산:1,인천:1,충북:1,대전:1},1228:{충북:1,전남:1,경기:4,경북:1,부산:2,인천:1,경남:1},1225:{경기:4,서울:2,경남:2,인천:1,충남:1,경북:1,충북:1}};
+var SIDO={서울:[126.98,37.57],부산:[129.07,35.18],대구:[128.6,35.87],인천:[126.62,37.46],광주:[126.85,35.16],대전:[127.38,36.35],울산:[129.31,35.54],세종:[127.29,36.5],경기:[127.35,37.4],강원:[128.3,37.8],충북:[127.8,36.8],충남:[126.8,36.5],전북:[127.1,35.75],전남:[126.95,34.85],경북:[128.9,36.4],경남:[128.3,35.35],제주:[126.55,33.38]};
+var OUT=[[126.65,37.88],[126.5,37.65],[126.6,37.45],[126.8,37.2],[126.65,37.0],[126.4,36.85],[126.3,36.65],[126.5,36.4],[126.6,36.0],[126.4,35.7],[126.4,35.4],[126.3,35.1],[126.35,34.8],[126.5,34.5],[126.8,34.35],[127.3,34.45],[127.7,34.7],[128.1,34.85],[128.5,34.85],[128.9,35.05],[129.1,35.15],[129.35,35.5],[129.45,36.0],[129.4,36.6],[129.4,37.1],[129.1,37.6],[128.9,38.0],[128.35,38.6],[128.0,38.3],[127.5,38.3],[127.0,38.2],[126.7,37.95]];
+function proj(p){return [(p[0]-124)*60,(38.8-p[1])*75]}
+function stCount(r){var o={},has=false;st.forEach(function(e){if(e.r===r){o[e.s]=(o[e.s]||0)+1;has=true}});return has?o:(pre[r]||o)}
+function mapView(rs){
+  var gs=grpSel(rs),tot={},have=0,sum=0;
+  gs.forEach(function(r){var o=stCount(r),any=false;for(var k in o){tot[k]=(tot[k]||0)+o[k];sum+=o[k];any=true}if(any)have++});
+  var d=OUT.map(function(p,i){var q=proj(p);return (i?'L':'M')+q[0].toFixed(0)+' '+q[1].toFixed(0)}).join('')+'Z',j=proj(SIDO.제주);
+  var h='<svg viewBox="0 0 470 440" style="width:100%;max-width:520px;display:block;margin:0 auto"><path d="'+d+'" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/><ellipse cx="'+j[0]+'" cy="'+j[1]+'" rx="24" ry="10" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.5"/>';
+  Object.keys(tot).forEach(function(k){var c=tot[k],q=proj(SIDO[k]),sc=(1+Math.min(c,12)*0.06).toFixed(2);
+    h+='<g transform="translate('+q[0].toFixed(0)+' '+q[1].toFixed(0)+') scale('+sc+')"><path d="M0 0L-7 -11A9 9 0 1 1 7 -11Z" fill="var(--mark)" stroke="var(--paper)" stroke-width="1.2"/><text y="-12" text-anchor="middle" font-size="10" font-weight="700" fill="var(--mt)">'+c+'</text><text y="11" text-anchor="middle" font-size="9" fill="var(--text)">'+k+'</text></g>'});
+  $('slip').innerHTML='<div class="game big"><h2><b>1등 판매점 지도</b><span>'+gs[gs.length-1]+'~'+gs[0]+'회</span></h2>'+h+'</svg></div>';
+  $('info').textContent='선택한 '+gs.length+'회 중 판매점 데이터가 있는 회차는 '+have+'회('+sum+'곳)예요. 핀은 시도 단위 위치이고 숫자는 1등 배출 판매점 수예요. 단순화한 남한 지도예요.';
+}
+var SD='서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주';
+var re=new RegExp('^\\s*\\[?(\\d{1,4})\\]?.*?(?:반자동|자동|수동)\\s+('+SD+')');
+$('m4').onclick=function(){mode='map';render()};
+$('sta').onclick=function(){var ok=0,dup=0;$('stt').value.split(/\n/).forEach(function(l){var m=l.match(re);if(!m)return;var k=l.replace(/\s+/g,' ').trim();if(st.some(function(e){return e.k===k}))dup++;else{st.push({r:+m[1],s:m[2],k:k});ok++}});$('stm').textContent=ok+'곳 추가'+(dup?', 중복 '+dup+'곳 제외':'');render()};
+var picks=[[3,5,6,16,19,22],[3,17,18,28,30,31],[1,2,6,9,29,33],[4,12,18,24,25,34],[8,18,20,22,25,32]];
+function showPicks(){
+  $('picks').innerHTML=picks.map(function(p,i){return '<div class="row"><b>'+'ABCDE'[i]+'</b>'+p.map(function(n){return '<i class="c m">'+n+'</i>'}).join('')+'<button data-i="'+i+'">비교</button></div>'}).join('');
+  save();
+  Array.prototype.forEach.call($('picks').querySelectorAll('button'),function(b){b.onclick=function(){$('my').value=picks[+b.getAttribute('data-i')].join(' ');$('cmp').onclick()}});
+}
+function gen(){
+  var rs=rounds().slice(0,10),c={},n,odd=0,sum=0,pool=[];
+  for(n=1;n<=45;n++)c[n]=0;
+  rs.forEach(function(r){data[r].slice(0,6).forEach(function(x){c[x]++;sum+=x;if(x%2)odd++})});
+  var avgS=sum/rs.length,avgO=odd/rs.length;
+  var top=Object.keys(c).sort(function(a,b){return c[b]-c[a]||a-b}).slice(0,6).join(', ');
+  $('pat').textContent='최근 '+rs.length+'회('+rs[rs.length-1]+'~'+rs[0]+'회) 기준: 1게임당 홀수 평균 '+avgO.toFixed(1)+'개, 합계 평균 '+Math.round(avgS)+', 많이 나온 번호 '+top;
+  for(n=1;n<=45;n++)for(var k=0;k<=c[n];k++)pool.push(n);
+  var out=[],tries=0,s;
+  while(out.length<5&&tries<5000){tries++;
+    s=[];while(s.length<6){var x=pool[Math.floor(Math.random()*pool.length)];if(s.indexOf(x)<0)s.push(x)}
+    s.sort(function(a,b){return a-b});
+    var so=s.filter(function(v){return v%2}).length,ss=s.reduce(function(a,b){return a+b},0),cons=0;
+    for(var i=1;i<6;i++)if(s[i]-s[i-1]===1)cons++;
+    if(Math.abs(so-avgO)<=1&&Math.abs(ss-avgS)<=30&&cons<=1&&!out.some(function(o){return o.join()===s.join()}))out.push(s);
+  }
+  while(out.length<5)out.push(s);
+  return out;
+}
+$('np').onclick=function(){picks=gen();showPicks()};
+showPicks();
+$('cmp').onclick=function(){
+  var t=($('my').value.match(/\d+/g)||[]).map(Number);
+  if(t.length!==6||new Set(t).size!==6||t.some(function(n){return n<1||n>45})){$('res').textContent='1~45 사이의 서로 다른 번호 6개를 입력해 주세요.';return}
+  mine=t.sort(function(a,b){return a-b});
+  var rs=rounds(),tally={1:0,2:0,3:0,4:0,5:0},rows=[];
+  rs.forEach(function(r){var d=data[r],hit=d.slice(0,6).filter(function(n){return mine.indexOf(n)>-1}),k=hit.length,b=mine.indexOf(d[6])>-1,g=k===6?1:(k===5&&b)?2:k===5?3:k===4?4:k===3?5:0;
+    if(g)tally[g]++;rows.push({r:r,k:k,hit:hit,g:g})});
+  rows.sort(function(a,b){return b.k-a.k||b.r-a.r});
+  var top=rows.slice(0,5).map(function(x){return '<li>'+x.r+'회: '+x.k+'개 일치'+(x.k?' ('+x.hit.join(', ')+')':'')+(x.g?' → '+x.g+'등':'')+'</li>'}).join('');
+  $('res').innerHTML='<b>'+mine.join(' ')+'</b> 기준, 입력된 '+rs.length+'회와 비교<br>1등 '+tally[1]+'회, 2등 '+tally[2]+'회, 3등 '+tally[3]+'회, 4등 '+tally[4]+'회, 5등 '+tally[5]+'회<ul>'+top+'</ul>일치가 많은 회차 상위 5개예요. 회차별 용지에는 내 번호가 굵은 테두리로 표시돼요.';
+  render();
+};
+$('sel').onchange=function(){sel=+this.value;render()};
+$('m1').onclick=function(){mode='slip';render()};
+$('m2').onclick=function(){mode='freq';render()};
+$('add').onclick=function(){
+  var ok=0,bad=0;
+  $('ta').value.split(/\n/).forEach(function(line){
+    var t=line.match(/\d+/g);if(!t)return;t=t.map(Number);
+    var v=t.length>=7&&t.slice(1,8).every(function(n){return n>=1&&n<=45})&&new Set(t.slice(1,7)).size===6;
+    if(v){data[t[0]]=t.slice(1,8).slice(0,6).sort(function(a,b){return a-b}).concat(t[7]);ok++}else bad++;
+  });
+  $('msg').textContent=ok+'회 추가'+(bad?', '+bad+'줄은 형식 오류로 건너뜀':'');
+  sel=null;render();
+};
+render();
+var ready=false,hasP=false;
+function save(){if(!ready)return;try{localStorage.setItem('lotto1',JSON.stringify({d:data,m:mine,p2:picks,st:st}))}catch(e){}}
+function load(){try{var s=JSON.parse(localStorage.getItem('lotto1')||'null');if(s){if(s.d)for(var k in s.d)data[k]=s.d[k];if(s.m&&s.m.length===6)mine=s.m;if(s.p2&&s.p2.length){picks=s.p2;hasP=true}if(s.st)st=s.st;}}catch(e){}}
+$('clr').onclick=function(){ready=false;try{localStorage.removeItem('lotto1')}catch(e){}location.reload()};
+load();ready=true;if(!hasP)picks=gen();showPicks();if(mine.length===6)$('my').value=mine.join(' ');render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></main></body></html>
